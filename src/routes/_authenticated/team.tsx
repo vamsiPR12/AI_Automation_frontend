@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { Pencil, Plus, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { z } from "zod";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { Field, SelectField } from "@/components/common/Fields";
@@ -27,7 +28,9 @@ export const Route = createFileRoute("/_authenticated/team")({
 });
 
 function TeamPage() {
+  const { user } = useAuth();
   const team = useTeam();
+  if (user?.role !== "business_owner") return <Navigate to="/dashboard" replace />;
   const [dialog, setDialog] = useState<{ member?: TeamMember } | null>(null);
   const columns: Column<TeamMember>[] = [
     { key: "name", header: "Employee Name", sortValue: (m) => m.name, cell: (m) => <span className="flex items-center gap-3"><UserAvatar name={m.name} size="sm" /><span><span className="block font-medium">{m.name}</span>{!m.active && <span className="text-xs text-muted-foreground">Inactive</span>}</span></span> },
