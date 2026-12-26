@@ -67,7 +67,10 @@ export function AppSidebar() {
 
       <SidebarContent>
         {NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => !item.feature || can(item.feature));
+          const items = group.items.filter((item) => {
+            if (item.to === "/team" && user?.role !== "business_owner") return false;
+            return !item.feature || can(item.feature);
+          });
           if (items.length === 0) return null;
           return (
             <SidebarGroup key={group.label} className="py-1">
