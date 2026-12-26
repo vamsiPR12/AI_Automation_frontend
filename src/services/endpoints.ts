@@ -50,7 +50,7 @@ export const endpoints = {
     resetPassword: placeholder("POST", "/auth/reset-password", "Set a new password"),
     verifyEmail: existing("POST", "/auth/verify-email", "Verify email with a six-digit code"),
     resendVerification: existing("POST", "/auth/resend-verification", "Resend the email verification code"),
-    onboarding: placeholder("POST", "/business/onboarding", "Save onboarding answers"),
+    onboarding: existing("POST", "/auth/business/onboarding", "Save business onboarding answers"),
     updateBusiness: placeholder("PUT", "/business", "Update business profile"),
     updateProfile: placeholder("PUT", "/auth/profile", "Update user profile"),
     changePassword: placeholder("POST", "/auth/change-password", "Change password"),
