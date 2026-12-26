@@ -12,14 +12,13 @@ import { QueryState } from "@/components/common/States";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { pageHead } from "@/components/layout/pageHead";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { useCreateTeamMember, useTeam, useUpdateTeamMember } from "@/hooks/useWorkspace";
-import type { Permission, TeamMember, TeamRole } from "@/types/team";
-import { PERMISSION, TEAM_ROLE, toOptions } from "@/utils/labels";
+import type { TeamMember, TeamRole } from "@/types/team";
+import { TEAM_ROLE, toOptions } from "@/utils/labels";
 import { emailSchema, phoneSchema, requiredText, validate } from "@/utils/validation";
 
 export const Route = createFileRoute("/_authenticated/team")({
@@ -54,7 +53,7 @@ function TeamPage() {
 const schema = z.object({ name: requiredText("Name"), email: emailSchema, phone: phoneSchema });
 
 function MemberDialog({ open, onOpenChange, member }: { open: boolean; onOpenChange: (o: boolean) => void; member?: TeamMember }) {
-  const init = () => ({ name: member?.name ?? "", email: member?.email ?? "", phone: member?.phone ?? "", role: member?.role ?? ("sales_executive" as TeamRole), permissions: member?.permissions ?? (["leads.manage", "calls.make"] as Permission[]), active: member?.active ?? true });
+  const init = () => ({ name: member?.name ?? "", email: member?.email ?? "", phone: member?.phone ?? "", role: member?.role ?? ("sales_executive" as TeamRole), permissions: member?.permissions ?? [], active: member?.active ?? true, password: "" });
   const [f, setF] = useState(init);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useCreateTeamMember();
@@ -63,11 +62,24 @@ function MemberDialog({ open, onOpenChange, member }: { open: boolean; onOpenCha
   const submit = () => {
     const r = validate(schema, f);
     if (!r.ok) return setErrors(r.errors);
+    if (!member && f.password.length < 8) {
+      setErrors({ password: "Password must contain at least 8 characters." });
+      return;
+    }
+    if (member && f.password.length > 0 && f.password.length < 8) {
+      setErrors({ password: "Password must contain at least 8 characters." });
+      return;
+    }
     setErrors({});
-    const input = { ...r.data, role: f.role, permissions: f.permissions, active: f.active };
+    const input = {
+      ...r.data,
+      role: f.role,
+      active: f.active,
+      ...(f.password ? { password: f.password } : {}),
+    };
     const done = { onSuccess: () => onOpenChange(false) };
     if (member) update.mutate({ id: member.id, patch: input }, done);
-    else create.mutate(input, done);
+    else create.mutate({ ...input, password: f.password }, done);
   };
   return (
     <FormDialog open={open} onOpenChange={onOpenChange} title={member ? `Edit ${member.name}` : "Add team member"} submitLabel={member ? "Save changes" : "Add member"} pending={create.isPending || update.isPending} onSubmit={submit}>
@@ -75,20 +87,11 @@ function MemberDialog({ open, onOpenChange, member }: { open: boolean; onOpenCha
         <Field label="Full Name" error={errors["name"]} required className="sm:col-span-2">{(p) => <Input {...p} value={f.name} onChange={(e) => setF((s) => ({ ...s, name: e.target.value }))} />}</Field>
         <Field label="Email" error={errors["email"]} required>{(p) => <Input {...p} type="email" value={f.email} onChange={(e) => setF((s) => ({ ...s, email: e.target.value }))} />}</Field>
         <Field label="Phone" error={errors["phone"]} required>{(p) => <Input {...p} type="tel" value={f.phone} onChange={(e) => setF((s) => ({ ...s, phone: e.target.value }))} />}</Field>
-        <Field label="Role">{(p) => <SelectField {...p} value={f.role} onChange={(v) => setF((s) => ({ ...s, role: v }))} options={toOptions(TEAM_ROLE)} />}</Field>
+        <Field label="Role">{(p) => <SelectField {...p} value={f.role} onChange={(v) => setF((s) => ({ ...s, role: v }))} options={toOptions(TEAM_ROLE).filter((option) => option.value !== "business_owner")} />}</Field>
+        <Field label={member ? "New Password (optional)" : "Temporary Password"} error={errors["password"]} required={!member} className="sm:col-span-2">
+          {(p) => <Input {...p} type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF((s) => ({ ...s, password: e.target.value }))} />}
+        </Field>
         <div className="flex items-center gap-2 self-end pb-2"><Switch id="member-active" checked={f.active} onCheckedChange={(v) => setF((s) => ({ ...s, active: v }))} /><Label htmlFor="member-active">Active</Label></div>
-        <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-medium">Permissions</legend>
-          <p className="text-xs text-muted-foreground">Shown for convenience. The backend enforces permissions on every request.</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {(Object.keys(PERMISSION) as Permission[]).map((perm) => (
-              <div key={perm} className="flex items-center gap-2">
-                <Checkbox id={`perm-${perm}`} checked={f.permissions.includes(perm)} onCheckedChange={(v) => setF((s) => ({ ...s, permissions: v === true ? [...s.permissions, perm] : s.permissions.filter((x) => x !== perm) }))} />
-                <Label htmlFor={`perm-${perm}`} className="font-normal">{PERMISSION[perm]}</Label>
-              </div>
-            ))}
-          </div>
-        </fieldset>
       </div>
     </FormDialog>
   );
