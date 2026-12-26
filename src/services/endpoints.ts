@@ -108,9 +108,10 @@ export const endpoints = {
     update: placeholder("PATCH", "/site-visits/:id", "Edit, reschedule, complete or cancel"),
   },
   team: {
-    list: placeholder("GET", "/team", "List team members with performance"),
-    create: placeholder("POST", "/team", "Invite team member"),
-    update: placeholder("PATCH", "/team/:id", "Edit team member, role and permissions"),
+    list: existing("GET", "/employees", "List employees for the authenticated company Master Admin"),
+    create: existing("POST", "/employees", "Create an employee login under the authenticated company"),
+    update: existing("PATCH", "/employees/:id", "Update employee details, role or password"),
+    status: existing("PATCH", "/employees/:id/status", "Activate or deactivate an employee account"),
   },
   analytics: {
     overview: placeholder("GET", "/analytics/overview", "Dashboard KPIs and charts"),
