@@ -36,4 +36,6 @@ export interface TeamMemberInput {
   role: TeamRole;
   permissions: Permission[];
   active: boolean;
+  /** Required when creating an employee; optional when changing an existing password. */
+  password?: string;
 }
